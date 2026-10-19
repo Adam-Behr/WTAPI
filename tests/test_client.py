@@ -69,6 +69,11 @@ class FakeWT:
                     "songMeta": {"mapValue": {"fields": {"c2": {"mapValue": {"fields": {"key": {"stringValue": "G"}}}}}}},
                     }}},
                 }})
+            if path.endswith("/cuelists/svc1"):
+                return httpx.Response(200, json={"name": "x", "fields": {"data": {"mapValue": {"fields": {
+                    "cues": {"arrayValue": {"values": [{"mapValue": {"fields": {"cue_id": {"stringValue": "c5"},
+                        "cue_foreground": {"mapValue": {"fields": {"type": {"stringValue": "text"}, "text": {"stringValue": "song1"}}}}}}}]}},
+                    "songMeta": {"mapValue": {"fields": {}}}}}}}})
             if path.endswith("/cuelists/blank"):
                 return httpx.Response(200, json={"name": "x", "fields": {"data": {"mapValue": {"fields": {
                     "cues": {"arrayValue": {"values": [{"mapValue": {"fields": {
@@ -112,6 +117,8 @@ class FakeWT:
             return httpx.Response(200, json={"response": {"docs": pool[start:start + rows], "numFound": len(pool)}})
         if p == "/v1/account/acct/service/svc0":
             return httpx.Response(200, json={"name": "Sunday AM", "items": [{"type": "text", "song": {"name": "Way Maker"}, "key": "G"}]})
+        if p == "/v1/account/acct/service/svc1":
+            return httpx.Response(200, json={"items": [{"type": "song", "song": {"name": "Way Maker", "defaultKey": "E"}, "key": "E"}]})
         if p == "/v1/account/acct/people":
             return httpx.Response(200, json=[{"id": "u1", "firstName": "A", "lastName": "B", "blockoutDates": []}])
         if p == "/v1/account/acct/meta/roles":
@@ -201,6 +208,14 @@ def test_service_types_and_detail():
     assert song["slides"] == [{"text": "You are here"}]
     assert client.song_detail("missing") is None
     assert client.service_detail("missing") is None
+
+
+def test_service_detail_fills_default_key():
+    # Live probe: songMeta only holds overridden keys; REST gives the planned key for every song.
+    client = make(FakeWT())
+    item = client.service_detail("svc1")["items"][0]
+    assert item["key"] == "E" and item["key_override"] is False
+    assert client.service_detail("svc0")["items"][1]["key_override"] is True
 
 
 def test_legacy_song_format():

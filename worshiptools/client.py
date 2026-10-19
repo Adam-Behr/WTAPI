@@ -277,8 +277,11 @@ class WorshipToolsClient:
             }
             if fg.get("type") == "text":  # song cues hold the song id in "text"
                 entry["song_id"] = fg.get("text")
-                entry["key"] = (meta.get(str(cue.get("cue_id"))) or {}).get("key")
+                override = (meta.get(str(cue.get("cue_id"))) or {}).get("key")
+                entry["key"] = override
+                entry["key_override"] = bool(override)
             items.append(entry)
+        self._fill_default_keys(service_id, items)
         service = doc.get("service") or {}
         return {
             "id": service_id,
@@ -288,6 +291,23 @@ class WorshipToolsClient:
             "items": items,
             "raw": doc,
         }
+
+    def _fill_default_keys(self, service_id: str, items: list[dict]) -> None:
+        # Firestore songMeta only stores a key when it differs from the song's
+        # default; the REST service view resolves the planned key for every song.
+        song_items = [i for i in items if i.get("song_id")]
+        if not any(i.get("key") is None for i in song_items):
+            return
+        try:
+            plan = self.service_plan(service_id) or {}
+        except WorshipToolsError:
+            return
+        planned = [i for i in plan.get("items") or [] if i.get("song")]
+        if len(planned) != len(song_items):
+            return
+        for item, p in zip(song_items, planned):
+            if item.get("key") is None:
+                item["key"] = p.get("key") or (p.get("song") or {}).get("defaultKey")
 
     def song_detail(self, song_id: str) -> dict | None:
         """Full song: name, artist, CCLI, copyright, default key, slides (lyrics) and chart links."""

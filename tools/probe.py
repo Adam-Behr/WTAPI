@@ -167,7 +167,7 @@ if SECTIONS & {"client", "server", "firestore", "rest2", "verify"}:
         check("no duplicate ids across pages", len(ids) == len(set(ids)), f"{len(ids)} vs {len(set(ids))}")
     lim = step("services(limit=3)", lambda: wt.services(limit=3)) or []
     check("limit respected", len(lim) <= 3, str(len(lim)))
-    small = step("paginate(service, page_size=7)", lambda: list(wt.paginate("service", {"sort": "times_ss asc"}, page_size=7))) or []
+    small = step("paginate(service, page_size=7)", lambda: list(wt.paginate("service", {"sort": "times_ss asc", "past": "include"}, page_size=7))) or []
     check("page_size=7 gives same set as default", {s.get("id") for s in small} == {s.get("id") for s in past_and_all}, f"{len(small)} vs {len(past_and_all)}")
     st, body = raw_get("service", {"rows": 1, "start": 0})
     if isinstance(body, dict):
