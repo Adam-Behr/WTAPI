@@ -73,8 +73,9 @@ if services:
     detail = step("service run sheet (Firestore)", lambda: wt.service_detail(str(services[0].get("id"))))
     if detail:
         print(f"      {len(detail['items'])} items, {sum(1 for i in detail['items'] if i.get('song_id'))} songs")
-        if not detail["items"]:
-            print(f"      run sheet shape: {shape(detail['raw'])}")
+        cues = (detail["raw"].get("data") or detail["raw"]).get("cues") or []
+        for cue in cues[:4]:
+            print(f"      cue shape: {shape(cue, max_depth=2)}")
 if songs:
     song = step("song detail (Firestore)", lambda: wt.song_detail(str(songs[0].get("id"))))
     if song is not None:
