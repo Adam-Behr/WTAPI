@@ -1,0 +1,40 @@
+name: Live WorshipTools check
+
+# Signs in to the real WorshipTools with the repo secrets WORSHIPTOOLS_EMAIL,
+# WORSHIPTOOLS_PASSWORD and WORSHIPTOOLS_ACCOUNT_ID and checks each part of the
+# API still works. Runs when the client code changes, or by hand from Actions.
+# Skips (stays green) until the secrets are added.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "worshiptools/**"
+      - "tools/check_login.py"
+      - ".github/workflows/live-check.yml"
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    env:
+      WORSHIPTOOLS_EMAIL: ${{ secrets.WORSHIPTOOLS_EMAIL }}
+      WORSHIPTOOLS_PASSWORD: ${{ secrets.WORSHIPTOOLS_PASSWORD }}
+      WORSHIPTOOLS_ACCOUNT_ID: ${{ secrets.WORSHIPTOOLS_ACCOUNT_ID }}
+    steps:
+      - id: secrets
+        run: |
+          if [ -z "$WORSHIPTOOLS_EMAIL" ] || [ -z "$WORSHIPTOOLS_PASSWORD" ] || [ -z "$WORSHIPTOOLS_ACCOUNT_ID" ]; then
+            echo "::notice::WorshipTools secrets are not set yet, skipping the live check."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - if: steps.secrets.outputs.ready == 'true'
+        run: pip install -r requirements.txt
+      - if: steps.secrets.outputs.ready == 'true'
+        run: python tools/check_login.py
