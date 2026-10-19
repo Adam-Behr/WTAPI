@@ -29,6 +29,10 @@ _MAX_PAGES = 200
 class WorshipToolsError(Exception):
     """Something went wrong talking to WorshipTools."""
 
+    def __init__(self, message: str, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
 
 class AuthError(WorshipToolsError):
     """Login failed or the token was rejected."""
@@ -131,7 +135,9 @@ class WorshipToolsClient:
             if resp.status_code == 401:
                 raise AuthError("WorshipTools rejected the token after a fresh login")
             if resp.status_code >= 400:
-                raise WorshipToolsError(f"{method} /v1/{path} returned {resp.status_code}: {resp.text[:300]}")
+                raise WorshipToolsError(
+                    f"{method} /v1/{path} returned {resp.status_code}: {resp.text[:300]}", resp.status_code
+                )
             if not resp.content:
                 return None
             return resp.json()
@@ -168,12 +174,18 @@ class WorshipToolsClient:
     # ------------------------------------------------------------- endpoints
 
     def services(self, *, upcoming_only: bool = True, today: str | None = None, limit: int | None = None) -> list[dict]:
-        """List services (the planning "events"), soonest first."""
-        params: dict[str, Any] = {"sort": "times_ss asc"}
-        if upcoming_only:
-            from datetime import date
+        """List services (the planning "events"), soonest first.
 
-            params.update({"past": "hidden", "today": today or date.today().isoformat()})
+        WorshipTools hides past services unless asked: with no "past" parameter
+        the list only holds upcoming ones, so the full history needs past=include.
+        """
+        from datetime import date
+
+        params: dict[str, Any] = {
+            "sort": "times_ss asc",
+            "past": "hidden" if upcoming_only else "include",
+            "today": today or date.today().isoformat(),
+        }
         out = []
         for item in self.paginate("service", params):
             out.append(item)
@@ -235,7 +247,7 @@ class WorshipToolsClient:
                 self._firebase = None
                 continue
             if resp.status_code >= 400:
-                raise WorshipToolsError(f"Firestore {collection} returned {resp.status_code}")
+                raise WorshipToolsError(f"Firestore {collection} returned {resp.status_code}", resp.status_code)
             return decode_firestore_fields(resp.json().get("fields", {}))
         raise AssertionError("unreachable")
 
@@ -245,9 +257,14 @@ class WorshipToolsClient:
         # bookkeeping fields (name, user, post, mod).
         return doc["data"] if isinstance(doc.get("data"), dict) else doc
 
-    def service_detail(self, service_id: str) -> dict:
-        """Run sheet for a service: its cues (items and songs in order) with per-song keys."""
-        doc = self.document("cuelists", service_id) or {}
+    def service_detail(self, service_id: str) -> dict | None:
+        """Run sheet for a service: its cues (items and songs in order) with per-song keys.
+
+        Returns None when the service does not exist.
+        """
+        doc = self.document("cuelists", service_id)
+        if doc is None:
+            return None
         content = self._content(doc)
         meta = content.get("songMeta") or {}
         items = []
@@ -286,10 +303,115 @@ class WorshipToolsClient:
             "copyright": content.get("text_copyright"),
             "default_key": content.get("defaultKey"),
             "order": content.get("order") or [],
-            "slides": content.get("slides") or [],
-            "chart_links": content.get("musicStandLinks") or [],
+            "slides": _sorted_slides(content.get("slides") or []),
+            # Newer songs keep chart links in data.musicStandLinks, older ones in a top-level "links".
+            "chart_links": content.get("musicStandLinks") or doc.get("links") or content.get("links") or [],
+            "chord_pro": [c.get("chordPro") for c in (doc.get("chordPro") or content.get("chordPro") or []) if isinstance(c, dict)],
             "raw": doc,
         }
+
+
+    # ------------------------------------- read-only endpoints found in probing
+    # Confirmed working against the live service by tools/probe.py (read-only).
+
+    def account_info(self) -> dict:
+        """The account record: name, org id, plan/product flags, your access level."""
+        return self.request("GET", f"account/{_seg(self.account_id)}")
+
+    def people(self, query: str | None = None) -> list[dict]:
+        """People in the account: id, firstName, lastName, avatar, blockoutDates."""
+        return self.account_get("people", {"q": query} if query else None) or []
+
+    def roles(self) -> list[dict]:
+        """Teams and their roles: [{id, name, archived, roles: [{id, name, archived}]}]."""
+        return self.account_get("meta/roles") or []
+
+    def service_plan(self, service_id: str) -> dict | None:
+        """Service via REST: items with the song (name, artist, ccli, defaultKey) and planned key.
+
+        Simpler than service_detail (no Firestore) and resolves song names itself.
+        """
+        try:
+            return self.account_get(f"service/{_seg(service_id)}")
+        except WorshipToolsError as exc:
+            if exc.status_code in (404, 405):
+                return None
+            raise
+
+    def service_team(self, service_id: str) -> list[dict]:
+        """Who is rostered on a service: [{user, role, status, addedBy, notified, ...}]."""
+        return self.list_documents(f"cuelists/{_seg(service_id)}/people")
+
+    def my_schedule(self, today: str | None = None) -> list[dict]:
+        """Services the signed-in user is rostered on, with their roles and status."""
+        from datetime import date
+
+        payload = self.request("GET", "user/planning/dashboard", params={"today": today or date.today().isoformat()})
+        return (payload or {}).get("docs") or []
+
+    def person_services(self, person_id: str, past: int = 5, future: int = 5, today: str | None = None) -> dict:
+        """A person's recent and upcoming services: {past: [...], future: [...]}, each with roles."""
+        from datetime import date
+
+        params = {"today": today or date.today().isoformat(), "limit[past]": past, "limit[future]": future}
+        return self.account_get(f"people/{_seg(person_id)}/services", params) or {}
+
+    def activity(self, rows: int = 50, start: int = 0) -> dict:
+        """Account activity log (Solr): {numFound, docs: [{time_dt, action_s, type_s, app_s, user_s, ...}]}."""
+        org = self.account_info().get("org")
+        if not org:
+            raise WorshipToolsError("account has no org id")
+        payload = self.request(
+            "GET", f"org/{_seg(org)}/account/{_seg(self.account_id)}/activity", params={"rows": rows, "start": start}
+        )
+        return self._unwrap(payload)
+
+    def list_documents(self, collection_path: str, page_size: int = 300) -> list[dict]:
+        """List every document in accounts/<account>/<collection_path> from Firestore (decoded).
+
+        Each item gets an "_id" key with the document id.
+        """
+        out: list[dict] = []
+        token = None
+        for _ in range(_MAX_PAGES):
+            fb = self._firebase_login()
+            url = (
+                f"{FIRESTORE_ORIGIN}/v1/projects/{_seg(fb['projectId'])}/databases/(default)/documents/"
+                f"accounts/{_seg(self.account_id)}/{collection_path}"
+            )
+            params: dict[str, Any] = {"pageSize": page_size}
+            if token:
+                params["pageToken"] = token
+            resp = self._http.get(url, headers={"Authorization": f"Bearer {fb['idToken']}"}, params=params)
+            if resp.status_code in (401, 403) and self._firebase is not None and not out:
+                self._firebase = None
+                fb = self._firebase_login()
+                resp = self._http.get(url, headers={"Authorization": f"Bearer {fb['idToken']}"}, params=params)
+            if resp.status_code >= 400:
+                raise WorshipToolsError(f"Firestore {collection_path} returned {resp.status_code}", resp.status_code)
+            body = resp.json()
+            for d in body.get("documents") or []:
+                item = decode_firestore_fields(d.get("fields", {}))
+                item["_id"] = d.get("name", "").rsplit("/", 1)[-1]
+                out.append(item)
+            token = body.get("nextPageToken")
+            if not token:
+                return out
+        raise WorshipToolsError(f"{collection_path}: stopped after {_MAX_PAGES} pages")
+
+    def media(self) -> list[dict]:
+        """Media library entries (images/videos) with tags, size and duration."""
+        return self.list_documents("media")
+
+    def templates(self) -> list[dict]:
+        """Presenter text/slide/scripture/countdown/stage templates."""
+        return self.list_documents("templates")
+
+def _sorted_slides(slides: list) -> list:
+    # Older songs number their slides with slide_order; keep the stored order otherwise.
+    if slides and all(isinstance(s, dict) and isinstance(s.get("slide_order"), int) for s in slides):
+        return sorted(slides, key=lambda s: s["slide_order"])
+    return slides
 
 
 def _seg(value: str) -> str:

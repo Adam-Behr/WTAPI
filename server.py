@@ -52,6 +52,9 @@ def call(fn, *args, **kwargs) -> Any:
     except AuthError as exc:
         raise HTTPException(502, f"WorshipTools login failed: {exc}") from exc
     except WorshipToolsError as exc:
+        # WorshipTools answers 405 (not 404) for paths it doesn't know.
+        if exc.status_code in (404, 405):
+            raise HTTPException(404, str(exc)) from exc
         raise HTTPException(502, str(exc)) from exc
 
 
@@ -117,6 +120,8 @@ def new_services() -> dict:
 @app.get("/services/{service_id}", dependencies=auth)
 def service_detail(service_id: str, include_raw: bool = False) -> dict:
     detail = call(wt().service_detail, service_id)
+    if detail is None:
+        raise HTTPException(404, "service not found")
     if not include_raw:
         detail.pop("raw", None)
     return detail
@@ -133,7 +138,11 @@ def list_songs() -> dict:
     return {
         "count": len(songs),
         "songs": [
-            {k: s.get(k) for k in ("id", "name", "artist", "ccli", "key")} for s in songs
+            {
+                **{k: s.get(k) for k in ("id", "name", "artist", "ccli", "key", "tempo", "tags")},
+                "last_used": (s.get("lastUsed") or {}).get("date") or None,
+            }
+            for s in songs
         ],
     }
 

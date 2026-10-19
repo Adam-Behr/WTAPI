@@ -13,6 +13,9 @@ SERVICES = [
     {"id": f"svc{i}", "name": f"Sunday {i}", "type": "t1", "times": [f"2026-10-{20 + i}T09:00:00"], "songs": ["song1"]}
     for i in range(5)
 ]
+PAST_SERVICES = [
+    {"id": f"old{i}", "name": "", "type": "t1", "times": [f"2026-09-{10 + i}T09:00:00"], "songs": []} for i in range(3)
+]
 
 
 class FakeWT:
@@ -80,6 +83,21 @@ class FakeWT:
                         "slides": {"arrayValue": {"values": [{"mapValue": {"fields": {"text": {"stringValue": "You are here"}}}}]}},
                     }}},
                 }})
+            if path.endswith("/songs/legacy"):
+                return httpx.Response(200, json={"name": "x", "fields": {
+                    "name": {"stringValue": "I Surrender All"},
+                    "links": {"arrayValue": {"values": [{"mapValue": {"fields": {"type": {"stringValue": "loop"}}}}]}},
+                    "chordPro": {"arrayValue": {"values": [{"mapValue": {"fields": {"chordPro": {"stringValue": "[C]All"}}}}]}},
+                    "data": {"mapValue": {"fields": {"slides": {"arrayValue": {"values": [
+                        {"mapValue": {"fields": {"slide_order": {"integerValue": "2"}, "slide_content": {"stringValue": "b"}}}},
+                        {"mapValue": {"fields": {"slide_order": {"integerValue": "1"}, "slide_content": {"stringValue": "a"}}}},
+                    ]}}}}},
+                }})
+            if path.endswith("/cuelists/svc0/people"):
+                page = req.url.params.get("pageToken")
+                doc = {"name": f"projects/p/databases/(default)/documents/accounts/acct/cuelists/svc0/people/{'p2' if page else 'p1'}",
+                       "fields": {"role": {"stringValue": "r1"}, "status": {"stringValue": "accepted" if page else "waiting"}}}
+                return httpx.Response(200, json={"documents": [doc], **({} if page else {"nextPageToken": "n"})})
             return httpx.Response(404)
         return httpx.Response(599, text=f"unexpected {req.url}")
 
@@ -87,8 +105,27 @@ class FakeWT:
         p = req.url.path
         q = req.url.params
         if p == "/v1/account/acct/service":
+            # Like WorshipTools: past services are hidden unless past=include/only.
+            past = q.get("past", "hidden")
+            pool = {"hidden": SERVICES, "include": PAST_SERVICES + SERVICES, "only": PAST_SERVICES}[past]
             start, rows = int(q["start"]), int(q["rows"])
-            return httpx.Response(200, json={"response": {"docs": SERVICES[start:start + rows], "numFound": len(SERVICES)}})
+            return httpx.Response(200, json={"response": {"docs": pool[start:start + rows], "numFound": len(pool)}})
+        if p == "/v1/account/acct/service/svc0":
+            return httpx.Response(200, json={"name": "Sunday AM", "items": [{"type": "text", "song": {"name": "Way Maker"}, "key": "G"}]})
+        if p == "/v1/account/acct/people":
+            return httpx.Response(200, json=[{"id": "u1", "firstName": "A", "lastName": "B", "blockoutDates": []}])
+        if p == "/v1/account/acct/meta/roles":
+            return httpx.Response(200, json=[{"id": "team1", "name": "Tech", "roles": [{"id": "r1", "name": "Sound"}]}])
+        if p == "/v1/user/planning/dashboard":
+            assert "today" in q
+            return httpx.Response(200, json={"numFound": 1, "docs": [{"id": "svc0", "roles": [{"name": "Sound", "status": "accepted"}]}]})
+        if p == "/v1/account/acct/people/u1/services":
+            assert q["limit[past]"] == "2"
+            return httpx.Response(200, json={"past": [], "future": [{"id": "svc0"}]})
+        if p == "/v1/account/acct":
+            return httpx.Response(200, json={"id": "acct", "org": "org1"})
+        if p == "/v1/org/org1/account/acct/activity":
+            return httpx.Response(200, json={"response": {"numFound": 1, "docs": [{"type_s": "song", "app_s": "Presenter"}]}})
         if p == "/v1/account/acct/song":
             return httpx.Response(200, json={"response": {"docs": [{"id": "song1", "name": "Way Maker", "artist": "Sinach", "key": "E"}], "numFound": 1}})
         if p == "/v1/account/acct/meta/service-types":
@@ -100,7 +137,7 @@ class FakeWT:
             return httpx.Response(200, json={"apiKey": "k", "projectId": "proj"})
         if p == "/v1/firebase/token":
             return httpx.Response(200, json={"token": "custom"})
-        return httpx.Response(404)
+        return httpx.Response(405)
 
 
 def make(fake, password="pw"):
@@ -110,9 +147,15 @@ def make(fake, password="pw"):
 def test_login_and_paginated_services():
     fake = FakeWT()
     client = make(fake)
-    services = client.services(upcoming_only=False)
+    services = client.services()
     assert [s["id"] for s in services] == [f"svc{i}" for i in range(5)]
     assert fake.logins == 1
+
+
+def test_all_services_include_past():
+    # Live probe: without past=include WorshipTools returned 16 of 109 services.
+    services = make(FakeWT()).services(upcoming_only=False)
+    assert [s["id"] for s in services] == [f"old{i}" for i in range(3)] + [f"svc{i}" for i in range(5)]
 
 
 def test_password_only_sent_to_login_url():
@@ -157,6 +200,35 @@ def test_service_types_and_detail():
     assert (song["name"], song["artist"], song["ccli"], song["default_key"]) == ("Way Maker", "Sinach", "7115744", "E")
     assert song["slides"] == [{"text": "You are here"}]
     assert client.song_detail("missing") is None
+    assert client.service_detail("missing") is None
+
+
+def test_legacy_song_format():
+    song = make(FakeWT()).song_detail("legacy")
+    assert song["chart_links"] == [{"type": "loop"}]
+    assert song["chord_pro"] == ["[C]All"]
+    assert [s["slide_content"] for s in song["slides"]] == ["a", "b"]
+
+
+def test_error_carries_status():
+    from worshiptools import WorshipToolsError
+
+    with pytest.raises(WorshipToolsError) as exc:
+        make(FakeWT()).account_get("nope")
+    assert exc.value.status_code == 405
+
+
+def test_read_only_extras():
+    client = make(FakeWT())
+    assert client.people()[0]["id"] == "u1"
+    assert client.roles()[0]["roles"][0]["name"] == "Sound"
+    assert client.service_plan("svc0")["items"][0]["song"]["name"] == "Way Maker"
+    assert client.service_plan("nope") is None
+    assert client.my_schedule()[0]["roles"][0]["status"] == "accepted"
+    assert client.person_services("u1", past=2)["future"][0]["id"] == "svc0"
+    assert client.activity()["docs"][0]["type_s"] == "song"
+    team = client.service_team("svc0")
+    assert [(m["_id"], m["status"]) for m in team] == [("p1", "waiting"), ("p2", "accepted")]
 
 
 def test_upload():
@@ -201,3 +273,17 @@ def test_server_raw_passthrough(api):
     assert r.json()["response"]["docs"][0]["id"] == "song1"
     r = api.get("/raw/config/firebase?global=1", headers={"X-API-Key": "secret"})
     assert r.json()["projectId"] == "proj"
+    assert api.get("/raw/not-a-thing", headers={"X-API-Key": "secret"}).status_code == 404
+
+
+def test_server_unknown_service_is_404(api):
+    h = {"X-API-Key": "secret"}
+    assert api.get("/services/missing", headers=h).status_code == 404
+    assert api.get("/services/svc0", headers=h).json()["title"] == "Sunday AM"
+
+
+def test_server_all_services_and_song_fields(api):
+    h = {"X-API-Key": "secret"}
+    assert api.get("/services?upcoming_only=false", headers=h).json()["count"] == 8
+    song = api.get("/songs", headers=h).json()["songs"][0]
+    assert song["name"] == "Way Maker" and "last_used" in song
