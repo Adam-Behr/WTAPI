@@ -483,4 +483,91 @@ if "firestore" in SECTIONS:
             st, docs = sample(top, 1)
             out(f"FS   /{top}: list {st} {shape(docs[0], max_depth=1)[:300] if docs else ''}")
 
+# ====================================================== js2: request() catalogue
+def _scan_literal(t, i):
+    """t[i] is a quote/backtick; return (literal, end_index) with ${...} -> {}."""
+    q = t[i]
+    j, outp, depth = i + 1, [], 0
+    while j < len(t):
+        c = t[j]
+        if depth == 0 and c == "\\":
+            outp.append(t[j:j + 2])
+            j += 2
+            continue
+        if q == "`" and depth == 0 and t.startswith("${", j):
+            depth = 1
+            j += 2
+            outp.append("{}")
+            continue
+        if depth:
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+            j += 1
+            continue
+        if c == q:
+            return "".join(outp), j
+        outp.append(c)
+        j += 1
+    return "".join(outp), j
+
+
+def catalogue(alltxt):
+    found = {}
+    for m in re.finditer(r"""\bpath\s*:\s*(?=[`"'])""", alltxt):
+        lit, end = _scan_literal(alltxt, m.end())
+        if "/" not in lit or len(lit) > 200:
+            continue
+        win_b = alltxt[max(0, m.start() - 400): m.start()]
+        win_a = alltxt[end: end + 300]
+        meth = re.findall(r"""method\s*:\s*["'`](\w+)["'`]""", win_b[-200:] + win_a[:200])
+        method = (meth[0] if meth else "GET?").upper()
+        fn = re.findall(r"""(?:^|[;,}\s])(?:async\s+)?([A-Za-z_]\w{2,})\s*\([^()]{0,120}\)\s*\{""", win_b)
+        keys = re.findall(r"""\b(params|data|query|body)\s*:""", win_a[:200])
+        found.setdefault((method, lit), set()).update([f"fn={fn[-1]}" if fn else "fn=?"] + [f"has_{x}" for x in keys])
+    return found
+
+
+CHUNK_MAP = re.compile(r'\{((?:"[\w~-]+":"[0-9a-f]{8}",?){3,})\}')
+JS_CAT = {}
+if "js2" in SECTIONS:
+    out("\n===== JS2: request catalogue =====")
+    wt.login()
+    r = wt._http.get(PLANNING_ORIGIN + "/app")
+    queue = [str(r.url.join(m)) for m in re.findall(r"""(?:src|href)=["']([^"']+\.js)["']""", r.text)]
+    seen, bundles = set(), {}
+    while queue and len(seen) < 200:
+        u = queue.pop(0)
+        if u in seen or "worshiptools.com" not in u:
+            continue
+        seen.add(u)
+        rr = wt._http.get(u)
+        if rr.status_code != 200:
+            continue
+        bundles[u] = rr.text
+        for mm in set(re.findall(r"""["'`]((?:\.{0,2}/)?[\w./-]*?[\w~-]+\.[0-9a-f]{6,}\.js)["'`]""", rr.text)):
+            queue.append(str(rr.url.join(mm)))
+        for mm in CHUNK_MAP.finditer(rr.text):
+            for name, h in re.findall(r'"([\w~-]+)":"([0-9a-f]{8})"', mm.group(1)):
+                queue.append(str(rr.url.join(f"/app/static/js/{name}.{h}.js")))
+    out(f"      fetched {len(bundles)} js files")
+    for u in bundles:
+        out(f"        {httpx.URL(u).path}")
+    alltxt = "\n".join(bundles.values())
+    JS_CAT = catalogue(alltxt)
+    for (meth, lit), info in sorted(JS_CAT.items(), key=lambda x: (x[0][1], x[0][0])):
+        out(f"REQ  {meth:6} {lit}   [{', '.join(sorted(info))}]")
+    out(f"      {len(JS_CAT)} distinct request paths")
+    pats = (r"collection\(\s*[`\"'](threads|messages|users|lastRead|slides|devices|people)[`\"']",
+            r"\bpast\s*:", r"\btoday\s*:", r"[`\"'][\w]+_(?:s|ss|i|is|dt|dts|b|t|l)\s+(?:asc|desc)[`\"']",
+            r"calendarFeed", r"\.ics\b", r"fq\s*:")
+    for pat in pats:
+        hits = Counter()
+        for m in re.finditer(pat, alltxt):
+            hits[alltxt[max(0, m.start() - 160): m.end() + 160].replace("\n", " ")] += 1
+        out(f"      pattern {pat!r}: {len(hits)} contexts")
+        for h in list(hits)[:25]:
+            out(f"PCTX {h}")
+
 out(f"\nSUMMARY pass={RESULTS['pass']} fail={RESULTS['fail']}")
