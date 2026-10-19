@@ -1,0 +1,11 @@
+services:
+  worshiptools-api:
+    build: .
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "127.0.0.1:8000:8000"   # only reachable from this machine; put a reverse proxy in front if needed
+    restart: unless-stopped
