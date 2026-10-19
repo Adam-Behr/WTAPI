@@ -15,7 +15,7 @@ jobs:
       WORSHIPTOOLS_EMAIL: ${{ secrets.WORSHIPTOOLS_EMAIL }}
       WORSHIPTOOLS_PASSWORD: ${{ secrets.WORSHIPTOOLS_PASSWORD }}
       WORSHIPTOOLS_ACCOUNT_ID: ${{ secrets.WORSHIPTOOLS_ACCOUNT_ID }}
-      PROBE_SECTIONS: ""
+      PROBE_SECTIONS: "js2"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
