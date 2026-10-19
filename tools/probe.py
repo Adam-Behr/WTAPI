@@ -28,7 +28,7 @@ from worshiptools.client import API_ORIGIN, FIRESTORE_ORIGIN, PLANNING_ORIGIN  #
 EMAIL, PASSWORD, ACCOUNT = (os.environ.get(k, "") for k in ("WORSHIPTOOLS_EMAIL", "WORSHIPTOOLS_PASSWORD", "WORSHIPTOOLS_ACCOUNT_ID"))
 if not (EMAIL and PASSWORD and ACCOUNT):
     sys.exit("secrets missing")
-SECTIONS = set(sys.argv[1:]) or {"client", "server", "js", "rest", "firestore"}
+SECTIONS = set(sys.argv[1:]) or {"client", "server", "js", "js2", "rest", "rest2", "firestore", "verify"}
 wt = WorshipToolsClient(EMAIL, PASSWORD, ACCOUNT)
 RESULTS = Counter()
 SECRET_VALUES = [v for v in (EMAIL, PASSWORD, ACCOUNT) if v]
@@ -124,7 +124,7 @@ def raw_get(path, params=None, glob=False, token=None):
 
 # ======================================================================= client
 types, services, past_and_all, songs = {}, [], [], []
-if SECTIONS & {"client", "server", "firestore", "rest2"}:
+if SECTIONS & {"client", "server", "firestore", "rest2", "verify"}:
     out("\n===== CLIENT =====")
     t1 = step("login", wt.login)
     t2 = step("login cached returns same token", wt.login)
@@ -677,5 +677,76 @@ if "rest2" in SECTIONS:
     st, docs = fs_list(f"accounts/{ACCOUNT}/templates", 50)
     if docs:
         out("      template types:", Counter(d.get("type") for d in docs), "names:", [d.get("name") for d in docs][:30])
+
+# ============================================ verify: fixes + new client methods
+if "verify" in SECTIONS:
+    out("\n===== VERIFY: fixed behaviour and new read-only methods =====")
+    allsvc = step("services(upcoming_only=False) [fixed]", lambda: wt.services(upcoming_only=False)) or []
+    up = wt.services()
+    check("all services > upcoming (past included)", len(allsvc) > len(up), f"all={len(allsvc)} upcoming={len(up)}")
+    check("service_detail(bad) -> None [fixed]", wt.service_detail("doesnotexist000") is None)
+    legacy = next((s for s in songs if not s.get("key")), None)
+    if legacy:
+        sd = wt.song_detail(legacy["id"])
+        out(f"      legacy-ish song: charts={len(sd['chart_links'])} chord_pro={len(sd['chord_pro'])} slides={len(sd['slides'])}")
+    n_chart = n_cp = 0
+    for s in songs[:60]:
+        sd = wt.song_detail(s["id"]) or {}
+        n_chart += bool(sd.get("chart_links"))
+        n_cp += bool(sd.get("chord_pro"))
+    out(f"      of first 60 songs: with chart links={n_chart}, with chordPro={n_cp}")
+    info = step("account_info", wt.account_info) or {}
+    out("      account_info keys:", sorted(info))
+    ppl = step("people", wt.people) or []
+    out(f"      people={len(ppl)} with blockouts={sum(1 for p in ppl if p.get('blockoutDates'))}")
+    rl = step("roles", wt.roles) or []
+    out(f"      teams={len(rl)} roles={sum(len(t.get('roles') or []) for t in rl)} team names={[t.get('name') for t in rl]}")
+    target = next((s for s in up if s.get("songs")), None)
+    if target:
+        sp = step("service_plan", lambda: wt.service_plan(target["id"])) or {}
+        its = sp.get("items") or []
+        out(f"      service_plan items={len(its)} with song={sum(1 for i in its if i.get('song'))} with key={sum(1 for i in its if i.get('key'))} types={Counter(i.get('type') for i in its)}")
+        sd = wt.service_detail(target["id"])
+        check("service_plan keys == service_detail keys", [i.get("key") for i in its if i.get("song")] == [i.get("key") for i in sd["items"] if i.get("song_id")],
+              f"rest={[i.get('key') for i in its if i.get('song')]} fs={[i.get('key') for i in sd['items'] if i.get('song_id')]}")
+    check("service_plan(bad) -> None", wt.service_plan("doesnotexist000") is None)
+    teamsvc = next((s for s in up if (s.get("roleStatus") or {}).get("accepted")), None)
+    if teamsvc:
+        tm = step("service_team", lambda: wt.service_team(teamsvc["id"])) or []
+        rs = teamsvc["roleStatus"]
+        check("service_team size == roleStatus total", len(tm) == sum(rs.values()), f"team={len(tm)} roleStatus={rs}")
+        role_names = {r["id"]: r["name"] for t in rl for r in (t.get("roles") or [])}
+        out("      roles on that service:", Counter(role_names.get(m.get("role"), "?") for m in tm))
+    out("      upcoming services roster fill (accepted/declined/waiting):", [tuple((s.get("roleStatus") or {}).values()) for s in up])
+    ms = step("my_schedule", wt.my_schedule) or []
+    out(f"      my_schedule services={len(ms)} role statuses={Counter(r.get('status') for s in ms for r in s.get('roles') or [])}")
+    if ppl:
+        ps = step("person_services", lambda: wt.person_services(ppl[0]["id"], 3, 3)) or {}
+        out(f"      person_services past={len(ps.get('past') or [])} future={len(ps.get('future') or [])}")
+    act = step("activity", lambda: wt.activity(rows=100)) or {}
+    out(f"      activity numFound={act.get('numFound')} actions={Counter(str(d.get('action_s'))[:20] for d in act.get('docs') or []).most_common(10)}")
+    out("      activity changes_ss sample shape:", shape(next((d.get("changes_ss") for d in act.get("docs") or [] if d.get("changes_ss")), None), max_depth=1))
+    md = step("media", wt.media) or []
+    out(f"      media={len(md)}  (Firestore pagination ok if > 300)")
+    tp = step("templates", wt.templates) or []
+    out(f"      templates={len(tp)}")
+    # Solr filters as arrays (the web app sends fq as a list)
+    from datetime import date, timedelta
+
+    t0 = (date.today() - timedelta(days=365)).isoformat()
+    for label, params in (("fq list", [("fq", f"uses_ss:[{t0} TO {date.today().isoformat()}T23:59:59]")]),
+                          ("fq[] list", [("fq[]", f"uses_ss:[{t0} TO {date.today().isoformat()}T23:59:59]")]),
+                          ("fq[] key_s", [("fq[]", "key_s:G")]),
+                          ("q=key:G", [("q", "G")])):
+        st, body = raw_get("song", params + [("rows", "3"), ("sort", "name_s asc")])
+        n = (body.get("response") or {}).get("numFound") if isinstance(body, dict) else None
+        out(f"      song {label} -> {st} numFound={n}")
+    st, body = raw_get("song", {"rows": 400})
+    docs = (body.get("response") or {}).get("docs") or [] if isinstance(body, dict) else []
+    yr = (date.today() - timedelta(days=365)).isoformat()
+    out(f"      songs used in last 365d (from services map): {sum(1 for d in docs if any(t >= yr for v in (d.get('services') or {}).values() for t in v))}")
+    out(f"      songs with tempo={sum(1 for d in docs if d.get('tempo'))} tags={sum(1 for d in docs if d.get('tags'))} chordpro={sum(1 for d in docs if d.get('hasChordPro'))} key={sum(1 for d in docs if d.get('key'))}")
+    top = Counter({d.get("name"): sum(len(v) for v in (d.get("services") or {}).values()) for d in docs}).most_common(10)
+    out("      top 10 songs by plays:", top)
 
 out(f"\nSUMMARY pass={RESULTS['pass']} fail={RESULTS['fail']}")
