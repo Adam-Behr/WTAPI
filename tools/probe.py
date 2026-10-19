@@ -124,7 +124,7 @@ def raw_get(path, params=None, glob=False, token=None):
 
 # ======================================================================= client
 types, services, past_and_all, songs = {}, [], [], []
-if "client" in SECTIONS or "server" in SECTIONS or "firestore" in SECTIONS:
+if SECTIONS & {"client", "server", "firestore", "rest2"}:
     out("\n===== CLIENT =====")
     t1 = step("login", wt.login)
     t2 = step("login cached returns same token", wt.login)
@@ -569,5 +569,113 @@ if "js2" in SECTIONS:
         out(f"      pattern {pat!r}: {len(hits)} contexts")
         for h in list(hits)[:25]:
             out(f"PCTX {h}")
+
+# ================================================ rest2: endpoints found in JS
+if "rest2" in SECTIONS:
+    out("\n===== REST2: GET endpoints found in the web app JS =====")
+    from datetime import date, timedelta
+
+    today = date.today().isoformat()
+    st, user = raw_get("user", glob=True)
+    uid = user.get("id") if isinstance(user, dict) else None
+    st, accts = raw_get(f"account/{ACCOUNT}", glob=True)
+    org = accts.get("org") if isinstance(accts, dict) else None
+    out("      account.access shape:", shape((accts or {}).get("access"), max_depth=2), " product.plan len:", len(str(((accts or {}).get("product") or {}).get("name", ""))))
+    out("      product flags:", {k: v for k, v in ((accts or {}).get("product") or {}).items() if isinstance(v, (bool, int)) and k != "id"})
+
+    def show(label, path, params=None, glob=False, maxlen=900):
+        st, body = raw_get(path, params, glob=glob)
+        n = None
+        if isinstance(body, dict):
+            resp = body.get("response") if isinstance(body.get("response"), dict) else body
+            n = resp.get("numFound")
+        out(f"REST2 {label} -> {st} numFound={n} shape={shape(body, max_depth=3)[:maxlen] if st < 400 else str(body)[:120]}")
+        return st, body
+
+    # services: past handling and filters
+    for past in (None, "include", "only", "hidden", "all"):
+        p = {"rows": 1, "start": 0, "today": today}
+        if past:
+            p["past"] = past
+        show(f"service past={past} (with today)", "service", p)
+    show("service past=include, no today", "service", {"rows": 1, "past": "include"})
+    tid = next(iter(types), "")
+    show("service type=(id) past=include", "service", {"rows": 1, "past": "include", "type": f"({tid})"})
+    d0, d1 = (date.today() - timedelta(days=60)).isoformat(), date.today().isoformat()
+    show("service fq times_ss range past=include", "service", {"rows": 1, "past": "include", "fq": f"times_ss:[{d0} TO {d1} ]"})
+    sid_song = (songs[0].get("id") if songs else "")
+    used = next((s for s in songs if s.get("lastUsed")), None)
+    if used:
+        show("service song=<id> past=only (song uses)", "service", {"rows": 3, "past": "only", "today": today, "song": used["id"]})
+    # songs: solr filters
+    show("song sort=name_s asc", "song", {"rows": 1, "sort": "name_s asc"})
+    show("song fq uses_ss last 90d", "song", {"rows": 3, "fq": f"uses_ss:[{(date.today() - timedelta(days=90)).isoformat()} TO {today}T23:59:59]"})
+    show("song fq key_s:G", "song", {"rows": 1, "fq": "key_s:G"})
+    show("song fq tempo_i:[60 TO 90]", "song", {"rows": 1, "fq": "tempo_i:[60 TO 90]"})
+    show("song sort=lastUsed? (uses_ss desc)", "song", {"rows": 1, "sort": "uses_ss desc"})
+    # people / dashboard / roles
+    show("people", "people")
+    show("people q=a", "people", {"q": "a"})
+    show("user/planning/dashboard", "user/planning/dashboard", {"today": today}, glob=True)
+    if uid:
+        show("people/{me}/services", f"people/{uid}/services", {"today": today, "limit[past]": 3, "limit[future]": 3})
+    show("user/meta/blockout-dates", "user/meta/blockout-dates", glob=True)
+    show("meta/time-zone", "meta/time-zone")
+    show("meta/roles", "meta/roles")
+    svc = next((s.get("id") for s in services if s.get("songs")), None) or (services[0].get("id") if services else "x")
+    show("service/{id}", f"service/{svc}", maxlen=1500)
+    show("service/{id}/people (GET)", f"service/{svc}/people")
+    show("bible", "bible")
+    show("integration/loop", "integration/loop")
+    if sid_song:
+        show("song/{id} (REST)", f"song/{sid_song}")
+        show("song/new (GET only)", "song/new")
+    show("/org", "org", glob=True)
+    show("/rights", "rights", glob=True)
+    show("/config/ccli", "config/ccli", glob=True)
+    if org:
+        show("/org/{org}/account/{acct}/user", f"org/{org}/account/{ACCOUNT}/user", {"rows": 2}, glob=True)
+        if uid:
+            show("/org/{org}/account/{acct}/user/{me}", f"org/{org}/account/{ACCOUNT}/user/{uid}", glob=True)
+        show("/org/{org}/account/{acct}/activity", f"org/{org}/account/{ACCOUNT}/activity", {"rows": 3}, glob=True, maxlen=1500)
+        st, body = raw_get(f"org/{org}/account/{ACCOUNT}/activity", {"rows": 200}, glob=True)
+        if st == 200 and isinstance(body, dict):
+            docs = (body.get("response") or {}).get("docs") or []
+            out("      activity app_s:", Counter(d.get("app_s") for d in docs), " type-ish fields:", {k: Counter(str(d.get(k)) for d in docs).most_common(12) for k in ("type_s", "doctype_s", "event_s", "action_s") if any(k in d for d in docs) and k != "action_s"})
+    for g in ("persons", "songs", "integration/loop/search"):
+        show(f"/{g}", g, {"q": "grace", "rows": 1}, glob=True)
+    out("      SKIPPED (side effects or secrets): /org/{org}/integration/ccli (returns CCLI token), user/{id}/welcome (sends email), integration/rehearse/auth (mints token)")
+
+    # Firestore read-only extras
+    fb = wt._firebase_login()
+    root = f"{FIRESTORE_ORIGIN}/v1/projects/{fb['projectId']}/databases/(default)/documents"
+    AH = {"Authorization": f"Bearer {fb['idToken']}"}
+    from worshiptools.client import decode_firestore_fields
+
+    def fs_list(path, n=3):
+        r = wt._http.get(f"{root}/{path}", headers=AH, params={"pageSize": n})
+        docs = r.json().get("documents") or [] if r.status_code == 200 else []
+        return r.status_code, [decode_firestore_fields(d.get("fields", {})) for d in docs]
+
+    for s in [x for x in services if x.get("roleStatus", {}).get("accepted")][:1] + services[:1]:
+        st, docs = fs_list(f"accounts/{ACCOUNT}/cuelists/{s['id']}/people", 50)
+        out(f"FS2  cuelists/{{id}}/people -> {st} n={len(docs)} roleStatus={s.get('roleStatus')} shape={shape(docs[0], max_depth=2) if docs else ''}")
+        if docs:
+            out("      status values:", Counter(str(d.get("status")) for d in docs))
+    if uid:
+        r = wt._http.get(f"{root}/users/{uid}", headers=AH)
+        out(f"FS2  users/{{me}} -> {r.status_code} {shape(decode_firestore_fields(r.json().get('fields', {})), max_depth=2) if r.status_code == 200 else ''}")
+        q = {"structuredQuery": {"from": [{"collectionId": "threads"}], "where": {"compositeFilter": {"op": "AND", "filters": [
+            {"fieldFilter": {"field": {"fieldPath": "users"}, "op": "ARRAY_CONTAINS", "value": {"stringValue": uid}}},
+            {"fieldFilter": {"field": {"fieldPath": "account"}, "op": "EQUAL", "value": {"stringValue": ACCOUNT}}}]}}, "limit": 50}}
+        r = wt._http.post(f"{root}:runQuery", headers=AH, json=q)
+        rows = [x["document"] for x in r.json() if "document" in x] if r.status_code == 200 else []
+        out(f"FS2  threads (my chats) runQuery -> {r.status_code} n={len(rows)} shape={shape(decode_firestore_fields(rows[0].get('fields', {})), max_depth=2) if rows else str(r.text)[:150]}")
+    st, docs = fs_list(f"accounts/{ACCOUNT}/media", 300)
+    if docs:
+        out("      media types:", Counter((d.get("data") or {}).get("type") for d in docs), "tags:", Counter(t.get("tag") for d in docs for t in ((d.get("data") or {}).get("tags") or [])).most_common(15))
+    st, docs = fs_list(f"accounts/{ACCOUNT}/templates", 50)
+    if docs:
+        out("      template types:", Counter(d.get("type") for d in docs), "names:", [d.get("name") for d in docs][:30])
 
 out(f"\nSUMMARY pass={RESULTS['pass']} fail={RESULTS['fail']}")
