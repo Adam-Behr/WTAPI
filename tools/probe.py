@@ -710,6 +710,13 @@ if "verify" in SECTIONS:
         check("service_plan keys == service_detail keys", [i.get("key") for i in its if i.get("song")] == [i.get("key") for i in sd["items"] if i.get("song_id")],
               f"rest={[i.get('key') for i in its if i.get('song')]} fs={[i.get('key') for i in sd['items'] if i.get('song_id')]}")
     check("service_plan(bad) -> None", wt.service_plan("doesnotexist000") is None)
+    for s_ in [x for x in up if x.get("songs")][:3]:
+        sp = wt.service_plan(s_["id"]) or {}
+        sd = wt.service_detail(s_["id"]) or {"items": []}
+        rest = [(i.get("key"), (i.get("song") or {}).get("defaultKey")) for i in sp.get("items") or [] if i.get("song")]
+        fs = [i.get("key") for i in sd["items"] if i.get("song_id")]
+        out(f"      key check: rest(key,defaultKey)={rest} firestore override={fs}")
+        check("REST key == Firestore override or song default", all(r[0] == (f or r[1]) for r, f in zip(rest, fs)))
     teamsvc = next((s for s in up if (s.get("roleStatus") or {}).get("accepted")), None)
     if teamsvc:
         tm = step("service_team", lambda: wt.service_team(teamsvc["id"])) or []
