@@ -24,6 +24,29 @@ wt = WorshipToolsClient(os.environ["WORSHIPTOOLS_EMAIL"], os.environ["WORSHIPTOO
 failures = []
 
 
+def shape(value, depth=0, max_depth=3):
+    """Describe a value's structure (keys and types) without printing its content."""
+    if isinstance(value, str):
+        try:
+            import json
+            parsed = json.loads(value)
+            if isinstance(parsed, (dict, list)):
+                return "json-string -> " + shape(parsed, depth, max_depth)
+        except ValueError:
+            pass
+        return f"str(len={len(value)})"
+    if isinstance(value, dict):
+        if depth >= max_depth:
+            return f"dict({len(value)} keys)"
+        inner = ", ".join(f"{k}: {shape(v, depth + 1, max_depth)}" for k, v in list(value.items())[:15])
+        return "{" + inner + "}"
+    if isinstance(value, list):
+        if not value:
+            return "[]"
+        return f"list(len={len(value)}) of " + shape(value[0], depth + 1, max_depth)
+    return type(value).__name__
+
+
 def step(name, fn):
     try:
         result = fn()
@@ -42,6 +65,8 @@ print(f"      {len(types)} types: {', '.join(list(types.values())[:10])}")
 services = step("upcoming services", lambda: wt.services(limit=5)) or []
 for s in services:
     print(f"      {s.get('times')}  {s.get('name')}  [{types.get(str(s.get('type')), s.get('type'))}]")
+if services:
+    print(f"      service record shape: {shape(services[0], max_depth=1)}")
 songs = step("song library", wt.songs) or []
 print(f"      {len(songs)} songs")
 if services:
@@ -49,11 +74,11 @@ if services:
     if detail:
         print(f"      {len(detail['items'])} items, {sum(1 for i in detail['items'] if i.get('song_id'))} songs")
         if not detail["items"]:
-            print(f"      run sheet fields: {sorted(detail['raw'])}")
+            print(f"      run sheet shape: {shape(detail['raw'])}")
 if songs:
     song = step("song detail (Firestore)", lambda: wt.song_detail(str(songs[0].get("id"))))
     if song is not None:
-        print(f"      fields: {', '.join(sorted(song)[:20])}")
+        print(f"      song shape: {shape(song)}")
 
 print()
 if failures:
