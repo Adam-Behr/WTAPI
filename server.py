@@ -72,7 +72,8 @@ def _save_state(state: dict) -> None:
 def _simplify_service(s: dict, type_names: dict[str, str]) -> dict:
     return {
         "id": s.get("id") or s.get("_id"),
-        "name": s.get("name"),
+        # Services often have no name of their own; fall back to the type's name.
+        "name": s.get("name") or type_names.get(str(s.get("type"))),
         "type": type_names.get(str(s.get("type")), s.get("type")),
         "times": s.get("times"),
         "song_ids": s.get("songs") or [],
@@ -138,10 +139,12 @@ def list_songs() -> dict:
 
 
 @app.get("/songs/{song_id}", dependencies=auth)
-def song_detail(song_id: str) -> dict:
+def song_detail(song_id: str, include_raw: bool = False) -> dict:
     doc = call(wt().song_detail, song_id)
     if doc is None:
         raise HTTPException(404, "song not found")
+    if not include_raw:
+        doc.pop("raw", None)
     return doc
 
 

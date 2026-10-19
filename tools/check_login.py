@@ -62,24 +62,26 @@ def step(name, fn):
 step("login", wt.login)
 types = step("service types", wt.service_types) or {}
 print(f"      {len(types)} types: {', '.join(list(types.values())[:10])}")
-services = step("upcoming services", lambda: wt.services(limit=5)) or []
-for s in services:
+services = step("upcoming services", lambda: wt.services(limit=20)) or []
+for s in services[:5]:
     print(f"      {s.get('times')}  {s.get('name')}  [{types.get(str(s.get('type')), s.get('type'))}]")
 if services:
     print(f"      service record shape: {shape(services[0], max_depth=1)}")
 songs = step("song library", wt.songs) or []
 print(f"      {len(songs)} songs")
 if services:
-    detail = step("service run sheet (Firestore)", lambda: wt.service_detail(str(services[0].get("id"))))
+    # Prefer a service that already has songs planned.
+    target = next((s for s in services if s.get("songs")), services[0])
+    detail = step("service run sheet (Firestore)", lambda: wt.service_detail(str(target.get("id"))))
     if detail:
         print(f"      {len(detail['items'])} items, {sum(1 for i in detail['items'] if i.get('song_id'))} songs")
-        cues = (detail["raw"].get("data") or detail["raw"]).get("cues") or []
-        for cue in cues[:4]:
-            print(f"      cue shape: {shape(cue, max_depth=2)}")
+        print(f"      titles: {', '.join(str(i.get('title')) for i in detail['items'][:12])}")
 if songs:
     song = step("song detail (Firestore)", lambda: wt.song_detail(str(songs[0].get("id"))))
     if song is not None:
-        print(f"      song shape: {shape(song)}")
+        print(f"      {song['name']} by {song['artist']}, key {song['default_key']}, {len(song['slides'])} slides")
+        if song["slides"]:
+            print(f"      slide shape: {shape(song['slides'][0], max_depth=1)}")
 
 print()
 if failures:

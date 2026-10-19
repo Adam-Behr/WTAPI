@@ -53,6 +53,10 @@ class FakeWT:
             assert req.headers["Authorization"] == "Bearer fbid"
             if path.endswith("/cuelists/svc0"):
                 return httpx.Response(200, json={"name": "x", "fields": {
+                    "name": {"stringValue": ""},
+                    "service": {"mapValue": {"fields": {"notes": {"stringValue": "Bring capos"}}}},
+                    "data": {"mapValue": {"fields": {
+                    "cuelist_title": {"stringValue": "Sunday AM"},
                     "cues": {"arrayValue": {"values": [
                         {"mapValue": {"fields": {"cue_id": {"stringValue": "c1"}, "cue_name": {"stringValue": "Welcome"},
                                                  "cue_foreground": {"mapValue": {"fields": {"type": {"stringValue": "item"}}}}}}},
@@ -60,6 +64,21 @@ class FakeWT:
                                                  "cue_foreground": {"mapValue": {"fields": {"type": {"stringValue": "text"}, "text": {"stringValue": "song1"}}}}}}},
                     ]}},
                     "songMeta": {"mapValue": {"fields": {"c2": {"mapValue": {"fields": {"key": {"stringValue": "G"}}}}}}},
+                    }}},
+                }})
+            if path.endswith("/cuelists/blank"):
+                return httpx.Response(200, json={"name": "x", "fields": {"data": {"mapValue": {"fields": {
+                    "cues": {"arrayValue": {"values": [{"mapValue": {"fields": {
+                        "cue_id": {"stringValue": "c9"}, "cue_name": {"stringValue": ""}, "displayName": {"stringValue": "Element"},
+                        "cue_foreground": {"mapValue": {"fields": {"type": {"stringValue": ""}}}}}}}]}}}}}}})
+            if path.endswith("/songs/song1"):
+                return httpx.Response(200, json={"name": "x", "fields": {
+                    "name": {"stringValue": "Way Maker"},
+                    "data": {"mapValue": {"fields": {
+                        "text_artist": {"stringValue": "Sinach"}, "text_ccli": {"stringValue": "7115744"},
+                        "defaultKey": {"stringValue": "E"},
+                        "slides": {"arrayValue": {"values": [{"mapValue": {"fields": {"text": {"stringValue": "You are here"}}}}]}},
+                    }}},
                 }})
             return httpx.Response(404)
         return httpx.Response(599, text=f"unexpected {req.url}")
@@ -129,8 +148,14 @@ def test_service_types_and_detail():
     client = make(FakeWT())
     assert client.service_types() == {"t1": "Sunday Service"}
     detail = client.service_detail("svc0")
+    assert detail["title"] == "Sunday AM" and detail["notes"] == "Bring capos"
     assert detail["items"][0] == {"cue_id": "c1", "type": "item", "title": "Welcome"}
     assert detail["items"][1]["song_id"] == "song1" and detail["items"][1]["key"] == "G"
+    blank = client.service_detail("blank")
+    assert blank["items"] == [{"cue_id": "c9", "type": None, "title": "Element"}]
+    song = client.song_detail("song1")
+    assert (song["name"], song["artist"], song["ccli"], song["default_key"]) == ("Way Maker", "Sinach", "7115744", "E")
+    assert song["slides"] == [{"text": "You are here"}]
     assert client.song_detail("missing") is None
 
 
@@ -166,6 +191,7 @@ def test_server_new_services_remembers_seen(api, monkeypatch):
     first = api.get("/services/new", headers=h).json()
     assert first["first_run"] is True and first["count"] == 5
     assert first["services"][0]["type"] == "Sunday Service"
+    assert first["services"][0]["name"] == "Sunday 0"
     second = api.get("/services/new", headers=h).json()
     assert second["count"] == 0 and second["first_run"] is False
 

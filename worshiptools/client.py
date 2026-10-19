@@ -239,27 +239,57 @@ class WorshipToolsClient:
             return decode_firestore_fields(resp.json().get("fields", {}))
         raise AssertionError("unreachable")
 
+    @staticmethod
+    def _content(doc: dict) -> dict:
+        # Firestore documents keep their content under "data", next to
+        # bookkeeping fields (name, user, post, mod).
+        return doc["data"] if isinstance(doc.get("data"), dict) else doc
+
     def service_detail(self, service_id: str) -> dict:
-        """Run sheet for a service: its cues (songs and items in order) with per-song keys."""
+        """Run sheet for a service: its cues (items and songs in order) with per-song keys."""
         doc = self.document("cuelists", service_id) or {}
-        meta = doc.get("songMeta") or {}
+        content = self._content(doc)
+        meta = content.get("songMeta") or {}
         items = []
-        for cue in doc.get("cues") or []:
+        for cue in content.get("cues") or []:
             fg = cue.get("cue_foreground") or {}
             entry = {
                 "cue_id": cue.get("cue_id"),
-                "type": fg.get("type"),
-                "title": cue.get("cue_name") or cue.get("name"),
+                "type": fg.get("type") or cue.get("cue_type") or None,
+                "title": cue.get("cue_name") or cue.get("displayName") or None,
             }
             if fg.get("type") == "text":  # song cues hold the song id in "text"
                 entry["song_id"] = fg.get("text")
                 entry["key"] = (meta.get(str(cue.get("cue_id"))) or {}).get("key")
             items.append(entry)
-        return {"id": service_id, "items": items, "raw": doc}
+        service = doc.get("service") or {}
+        return {
+            "id": service_id,
+            "title": content.get("cuelist_title") or doc.get("name") or None,
+            "notes": service.get("notes") or None,
+            "times": service.get("times"),
+            "items": items,
+            "raw": doc,
+        }
 
     def song_detail(self, song_id: str) -> dict | None:
-        """Full song document (lyrics/chart data, defaultKey, etc.)."""
-        return self.document("songs", song_id)
+        """Full song: name, artist, CCLI, copyright, default key, slides (lyrics) and chart links."""
+        doc = self.document("songs", song_id)
+        if doc is None:
+            return None
+        content = self._content(doc)
+        return {
+            "id": song_id,
+            "name": doc.get("name") or content.get("name"),
+            "artist": content.get("text_artist"),
+            "ccli": content.get("text_ccli"),
+            "copyright": content.get("text_copyright"),
+            "default_key": content.get("defaultKey"),
+            "order": content.get("order") or [],
+            "slides": content.get("slides") or [],
+            "chart_links": content.get("musicStandLinks") or [],
+            "raw": doc,
+        }
 
 
 def _seg(value: str) -> str:
