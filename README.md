@@ -65,6 +65,14 @@ To automate something we haven't mapped yet (rosters, availability, editing a se
 5. Try the endpoint through `/raw/...`, then give it a proper endpoint in `server.py`
    and a method in `worshiptools/client.py`.
 
+## Live check on GitHub
+
+The **Live WorshipTools check** workflow signs in to the real WorshipTools and tests each
+part of the client. Add three repo secrets (Settings > Secrets and variables > Actions):
+`WORSHIPTOOLS_EMAIL`, `WORSHIPTOOLS_PASSWORD`, `WORSHIPTOOLS_ACCOUNT_ID`. It then runs
+whenever the client code changes, or by hand from the Actions tab. It skips until the
+secrets exist.
+
 ## Status
 
 - Tests (`python -m pytest`) run against a simulated WorshipTools built from known

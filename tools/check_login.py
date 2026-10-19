@@ -1,9 +1,13 @@
-"""Quick check that your .env login works: prints the next few services and song count.
+"""Check each part of the WorshipTools API against the real service.
 
     python tools/check_login.py
+
+Reads the login from .env (or the environment). Prints counts and names only,
+never tokens. Exits non-zero if any step fails.
 """
 import os
 import sys
+import traceback
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -12,11 +16,46 @@ from dotenv import load_dotenv
 from worshiptools import WorshipToolsClient
 
 load_dotenv()
+missing = [k for k in ("WORSHIPTOOLS_EMAIL", "WORSHIPTOOLS_PASSWORD", "WORSHIPTOOLS_ACCOUNT_ID") if not os.environ.get(k)]
+if missing:
+    sys.exit(f"Missing settings: {', '.join(missing)}")
+
 wt = WorshipToolsClient(os.environ["WORSHIPTOOLS_EMAIL"], os.environ["WORSHIPTOOLS_PASSWORD"], os.environ["WORSHIPTOOLS_ACCOUNT_ID"])
-wt.login()
-print("Login OK")
-types = wt.service_types()
-print(f"Service types: {', '.join(types.values()) or '(none)'}")
-for s in wt.services(limit=5):
-    print(f"  {s.get('times')}  {s.get('name')}  [{types.get(str(s.get('type')), s.get('type'))}]")
-print(f"Songs in library: {len(wt.songs())}")
+failures = []
+
+
+def step(name, fn):
+    try:
+        result = fn()
+        print(f"PASS  {name}")
+        return result
+    except Exception as exc:  # report every step, don't stop at the first
+        print(f"FAIL  {name}: {type(exc).__name__}: {exc}")
+        traceback.print_exc(limit=3)
+        failures.append(name)
+        return None
+
+
+step("login", wt.login)
+types = step("service types", wt.service_types) or {}
+print(f"      {len(types)} types: {', '.join(list(types.values())[:10])}")
+services = step("upcoming services", lambda: wt.services(limit=5)) or []
+for s in services:
+    print(f"      {s.get('times')}  {s.get('name')}  [{types.get(str(s.get('type')), s.get('type'))}]")
+songs = step("song library", wt.songs) or []
+print(f"      {len(songs)} songs")
+if services:
+    detail = step("service run sheet (Firestore)", lambda: wt.service_detail(str(services[0].get("id"))))
+    if detail:
+        print(f"      {len(detail['items'])} items, {sum(1 for i in detail['items'] if i.get('song_id'))} songs")
+        if not detail["items"]:
+            print(f"      run sheet fields: {sorted(detail['raw'])}")
+if songs:
+    song = step("song detail (Firestore)", lambda: wt.song_detail(str(songs[0].get("id"))))
+    if song is not None:
+        print(f"      fields: {', '.join(sorted(song)[:20])}")
+
+print()
+if failures:
+    sys.exit(f"{len(failures)} step(s) failed: {', '.join(failures)}")
+print("All checks passed")
