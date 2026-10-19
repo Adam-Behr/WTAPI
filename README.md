@@ -75,9 +75,10 @@ secrets exist.
 
 ## Status
 
-- Tests (`python -m pytest`) run against a simulated WorshipTools built from known
-  response shapes. **Not yet tested against the real WorshipTools**, since that needs
-  our login.
+- Tested against the real WorshipTools on 2026-10-19 via the live check: login, service
+  types, upcoming services, the song library (384 songs), a run sheet (6 songs) and song
+  detail (lyrics slides, key, CCLI) all work. File upload has not been tried live yet.
+- Unit tests (`python -m pytest`) run against a simulated WorshipTools.
 - Read-only apart from file upload. Nothing edits services or songs yet.
 
 ## Credits
