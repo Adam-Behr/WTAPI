@@ -2,10 +2,11 @@
 
     python tools/export_month.py 2026-10
 
-Prints one line starting with EXPORT_JSON= holding the services that have a
-time in that month (plus a day either side, to allow for time zones), with
-type, name, notes, songs and keys, and roster counts. People's names, emails
-and tokens are never printed.
+Writes export.json with the services that have a time in that month (plus a
+day either side, to allow for time zones): type, name, notes, songs and keys,
+and the roster (person, team, position, status). The workflow uploads that
+file as a short-lived Actions artifact. Only counts are printed to the log,
+never people's names, emails or tokens.
 """
 import json
 import os
@@ -38,6 +39,30 @@ def safe(fn, default=None):
 
 
 types = safe(wt.service_types, {}) or {}
+people = {str(p.get("id")): p for p in (safe(wt.people, []) or [])}
+positions = {}
+for team in safe(wt.roles, []) or []:
+    for r in team.get("roles") or []:
+        positions[str(r.get("id"))] = (team.get("name"), r.get("name"))
+
+
+def roster(sid):
+    rows = []
+    for m in safe(lambda: wt.service_team(sid), []) or []:
+        p = people.get(str(m.get("user"))) or {}
+        team, pos = positions.get(str(m.get("role")), (None, None))
+        rows.append(
+            {
+                "person": " ".join(x for x in (p.get("firstName"), p.get("lastName")) if x) or None,
+                "person_id": m.get("user"),
+                "team": team,
+                "position": pos,
+                "role_id": m.get("role"),
+                "status": m.get("status") or "waiting",
+            }
+        )
+    return rows
+
 tz = safe(lambda: wt.account_get("meta/time-zone"))
 everything = wt.services(upcoming_only=False)
 picked = [s for s in everything if any(lo <= str(t)[:10] <= hi for t in (s.get("times") or []))]
@@ -72,8 +97,13 @@ for s in picked:
             "archived": s.get("archived"),
             "role_status": s.get("roleStatus"),
             "items": items,
+            "roster": roster(sid),
         }
     )
 
+with open("export.json", "w") as f:
+    json.dump({"month": month, "time_zone": tz, "services": out}, f, ensure_ascii=False)
+rostered = [r for s in out for r in s["roster"]]
 print(f"services in account: {len(everything)}, in window {lo}..{hi}: {len(out)}")
-print("EXPORT_JSON=" + json.dumps({"month": month, "time_zone": tz, "services": out}, ensure_ascii=False))
+print(f"people in account: {len(people)}, positions: {len(positions)}, roster entries: {len(rostered)}, "
+      f"unmatched people: {sum(1 for r in rostered if not r['person'])}, unmatched positions: {sum(1 for r in rostered if not r['position'])}")

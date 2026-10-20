@@ -27,3 +27,8 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.txt
       - run: python tools/export_month.py "$MONTH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: services-export
+          path: export.json
+          retention-days: 1
