@@ -1,0 +1,34 @@
+name: Export month of services (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "Month as YYYY-MM"
+        required: true
+  push:
+    branches: [claude/project-thread-9m366w]
+    paths:
+      - "tools/export_month.py"
+      - ".github/workflows/export-month.yml"
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    env:
+      WORSHIPTOOLS_EMAIL: ${{ secrets.WORSHIPTOOLS_EMAIL }}
+      WORSHIPTOOLS_PASSWORD: ${{ secrets.WORSHIPTOOLS_PASSWORD }}
+      WORSHIPTOOLS_ACCOUNT_ID: ${{ secrets.WORSHIPTOOLS_ACCOUNT_ID }}
+      MONTH: ${{ github.event.inputs.month || '2026-10' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python tools/export_month.py "$MONTH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: services-export
+          path: export.json
+          retention-days: 1
