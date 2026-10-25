@@ -224,7 +224,89 @@ def plan():
     out("wrote plan.json")
 
 
+# ---------------------------------------------------------------- 4. apply
+# Paper roster slot -> (team, role) in WorshipTools. "Chair" has no role in
+# WorshipTools, so it is never added. Both counters go on "Usher \ Counters"
+# (the separate "Counters" team is archived).
+SLOT_ROLE = {
+    "Preach": ("Pulpit Team", "Speaker"),
+    "Tithe/Offering": ("Pulpit Team", "Offering"),
+    "Communion": ("Pulpit Team", "Communion"),
+    "Counters": ("Pulpit Team", "Usher \\ Counters"),
+}
+
+
+def add_person(service_id: str, user: str, role: str):
+    path = f"account/{ACCOUNT}/service/{service_id}/people"
+    assert "notify" not in path  # never send invites from here
+    return wt.request("POST", path, json={"user": user, "role": role})
+
+
+def apply(limit: int):
+    """Add people to services. Never calls the notify endpoint.
+
+    limit=0 is a dry run. After every add the service roster is re-read and
+    the run stops if the new entry shows as notified.
+    """
+    role_ids = {}
+    for t in wt.roles() or []:
+        for r in t.get("roles") or []:
+            role_ids[(t.get("name"), r.get("name"))] = str(r.get("id"))
+    people = wt.people() or []
+    matches = match_people([s["name"] for s in ROSTER["slots"]], people)
+    svcs = [s for s in services_in_window() if s["time"].endswith("T08:00:00")]
+    by_date = defaultdict(list)
+    for s in svcs:
+        by_date[s["date"]].append(s)
+
+    results, done = [], 0
+    for i, slot in enumerate(ROSTER["slots"]):
+        rec = {"date": slot["date"], "slot": slot["slot"], "name": slot["name"]}
+        results.append(rec)
+        cands = matches.get(slot["name"]) or []
+        if slot["slot"] not in SLOT_ROLE:
+            rec["outcome"] = "skipped: no matching role in WorshipTools"
+        elif len(by_date[slot["date"]]) != 1:
+            rec["outcome"] = f"skipped: {len(by_date[slot['date']])} services on this date"
+        elif len(cands) != 1:
+            rec["outcome"] = f"skipped: {len(cands)} people match this name"
+        else:
+            svc = by_date[slot["date"]][0]
+            role = role_ids[SLOT_ROLE[slot["slot"]]]
+            user = cands[0]["id"]
+            rec.update(person=cands[0]["name"], service_id=svc["id"], role=SLOT_ROLE[slot["slot"]][1])
+            before = wt.service_team(svc["id"])
+            if any(str(m.get("user")) == user and str(m.get("role")) == role for m in before):
+                rec["outcome"] = "already there"
+            elif done >= limit:
+                rec["outcome"] = "would add (dry run)"
+            else:
+                try:
+                    resp = add_person(svc["id"], user, role)
+                    rec["response_keys"] = sorted(resp) if isinstance(resp, dict) else type(resp).__name__
+                    done += 1
+                    after = wt.service_team(svc["id"])
+                    new = [m for m in after if str(m.get("user")) == user and str(m.get("role")) == role]
+                    rec["outcome"] = "added" if new else "added but not visible yet"
+                    rec["status"] = [m.get("status") for m in new]
+                    rec["notified"] = [m.get("notified") or m.get("notifiedBy") for m in new]
+                    if any(rec["notified"]):
+                        rec["outcome"] = "added AND MARKED NOTIFIED"
+                        out(f"STOP: slot {i} shows as notified after adding; stopping")
+                        break
+                except Exception as exc:
+                    rec["outcome"] = f"failed: {type(exc).__name__}: {str(exc)[:200]}"
+        out(f"SLOT {i:2} {rec['date']} {rec['slot']:<15} {rec['outcome']} "
+            f"{'resp=' + str(rec.get('response_keys')) if 'response_keys' in rec else ''} "
+            f"{'status=' + str(rec.get('status')) + ' notified=' + str(rec.get('notified')) if 'notified' in rec else ''}")
+    out("SUMMARY", dict(Counter(r.get("outcome", "not reached").split(":")[0] for r in results)))
+    with open("result.json", "w") as f:
+        json.dump(results, f, ensure_ascii=False, indent=1)
+
+
 if MODE == "plan":
     plan()
+elif MODE == "apply":
+    apply(int(os.environ.get("APPLY_LIMIT", "0")))
 else:
     sys.exit(f"unknown mode {MODE}")

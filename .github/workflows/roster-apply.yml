@@ -1,0 +1,32 @@
+name: Add Nov-Jan roster to WorshipTools (no invites)
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "How many people to add (0 = dry run)"
+        required: true
+        default: "0"
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    concurrency: roster-apply
+    env:
+      WORSHIPTOOLS_EMAIL: ${{ secrets.WORSHIPTOOLS_EMAIL }}
+      WORSHIPTOOLS_PASSWORD: ${{ secrets.WORSHIPTOOLS_PASSWORD }}
+      WORSHIPTOOLS_ACCOUNT_ID: ${{ secrets.WORSHIPTOOLS_ACCOUNT_ID }}
+      APPLY_LIMIT: ${{ github.event.inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python tools/roster_plan.py apply
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: roster-result
+          path: result.json
+          retention-days: 1
