@@ -1,0 +1,430 @@
+{
+ "source": "Paper roster photo sent by Adam on 2026-10-25",
+ "slots": [
+  {
+   "date": "2026-11-01",
+   "slot": "Preach",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-11-01",
+   "slot": "Tithe/Offering",
+   "name": "Geoff"
+  },
+  {
+   "date": "2026-11-01",
+   "slot": "Chair",
+   "name": "Geoff"
+  },
+  {
+   "date": "2026-11-01",
+   "slot": "Counters",
+   "name": "Mark M"
+  },
+  {
+   "date": "2026-11-01",
+   "slot": "Counters",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-11-08",
+   "slot": "Preach",
+   "name": "Kate"
+  },
+  {
+   "date": "2026-11-08",
+   "slot": "Tithe/Offering",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-11-08",
+   "slot": "Communion",
+   "name": "Shu"
+  },
+  {
+   "date": "2026-11-08",
+   "slot": "Chair",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-11-08",
+   "slot": "Counters",
+   "name": "Rebecca"
+  },
+  {
+   "date": "2026-11-08",
+   "slot": "Counters",
+   "name": "Geoff"
+  },
+  {
+   "date": "2026-11-15",
+   "slot": "Preach",
+   "name": "Joel Reid"
+  },
+  {
+   "date": "2026-11-15",
+   "slot": "Tithe/Offering",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-11-15",
+   "slot": "Chair",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-11-15",
+   "slot": "Counters",
+   "name": "Karen M"
+  },
+  {
+   "date": "2026-11-15",
+   "slot": "Counters",
+   "name": "Brad"
+  },
+  {
+   "date": "2026-11-22",
+   "slot": "Preach",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-11-22",
+   "slot": "Tithe/Offering",
+   "name": "Shu"
+  },
+  {
+   "date": "2026-11-22",
+   "slot": "Communion",
+   "name": "Cameron"
+  },
+  {
+   "date": "2026-11-22",
+   "slot": "Chair",
+   "name": "Shu"
+  },
+  {
+   "date": "2026-11-22",
+   "slot": "Counters",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-11-22",
+   "slot": "Counters",
+   "name": "Rebecca"
+  },
+  {
+   "date": "2026-11-29",
+   "slot": "Preach",
+   "name": "Geoff"
+  },
+  {
+   "date": "2026-11-29",
+   "slot": "Tithe/Offering",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-11-29",
+   "slot": "Communion",
+   "name": "Ann Marie"
+  },
+  {
+   "date": "2026-11-29",
+   "slot": "Chair",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-11-29",
+   "slot": "Counters",
+   "name": "Mark M"
+  },
+  {
+   "date": "2026-11-29",
+   "slot": "Counters",
+   "name": "Geoff"
+  },
+  {
+   "date": "2026-12-06",
+   "slot": "Preach",
+   "name": "Rowan"
+  },
+  {
+   "date": "2026-12-06",
+   "slot": "Tithe/Offering",
+   "name": "Jackie"
+  },
+  {
+   "date": "2026-12-06",
+   "slot": "Communion",
+   "name": "Chidi"
+  },
+  {
+   "date": "2026-12-06",
+   "slot": "Chair",
+   "name": "Jackie"
+  },
+  {
+   "date": "2026-12-06",
+   "slot": "Counters",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-12-06",
+   "slot": "Counters",
+   "name": "Karen M"
+  },
+  {
+   "date": "2026-12-13",
+   "slot": "Preach",
+   "name": "Brad"
+  },
+  {
+   "date": "2026-12-13",
+   "slot": "Tithe/Offering",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-12-13",
+   "slot": "Communion",
+   "name": "Mark M"
+  },
+  {
+   "date": "2026-12-13",
+   "slot": "Chair",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-12-13",
+   "slot": "Counters",
+   "name": "Geoff"
+  },
+  {
+   "date": "2026-12-13",
+   "slot": "Counters",
+   "name": "Brad"
+  },
+  {
+   "date": "2026-12-20",
+   "slot": "Preach",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-12-20",
+   "slot": "Tithe/Offering",
+   "name": "Jackie"
+  },
+  {
+   "date": "2026-12-20",
+   "slot": "Communion",
+   "name": "Kate"
+  },
+  {
+   "date": "2026-12-20",
+   "slot": "Chair",
+   "name": "Jackie"
+  },
+  {
+   "date": "2026-12-20",
+   "slot": "Counters",
+   "name": "Rebecca"
+  },
+  {
+   "date": "2026-12-20",
+   "slot": "Counters",
+   "name": "Mark M"
+  },
+  {
+   "date": "2026-12-24",
+   "slot": "Preach",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-12-24",
+   "slot": "Tithe/Offering",
+   "name": "Jackie"
+  },
+  {
+   "date": "2026-12-24",
+   "slot": "Chair",
+   "name": "Jackie"
+  },
+  {
+   "date": "2026-12-27",
+   "slot": "Preach",
+   "name": "Nick"
+  },
+  {
+   "date": "2026-12-27",
+   "slot": "Tithe/Offering",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-12-27",
+   "slot": "Communion",
+   "name": "Jackie"
+  },
+  {
+   "date": "2026-12-27",
+   "slot": "Chair",
+   "name": "Kristina"
+  },
+  {
+   "date": "2026-12-27",
+   "slot": "Counters",
+   "name": "Mark M"
+  },
+  {
+   "date": "2026-12-27",
+   "slot": "Counters",
+   "name": "Geoff"
+  },
+  {
+   "date": "2027-01-03",
+   "slot": "Preach",
+   "name": "Jackie"
+  },
+  {
+   "date": "2027-01-03",
+   "slot": "Tithe/Offering",
+   "name": "Nick"
+  },
+  {
+   "date": "2027-01-03",
+   "slot": "Communion",
+   "name": "Geoff"
+  },
+  {
+   "date": "2027-01-03",
+   "slot": "Chair",
+   "name": "Nick"
+  },
+  {
+   "date": "2027-01-03",
+   "slot": "Counters",
+   "name": "Karen M"
+  },
+  {
+   "date": "2027-01-03",
+   "slot": "Counters",
+   "name": "Rebecca"
+  },
+  {
+   "date": "2027-01-10",
+   "slot": "Preach",
+   "name": "Nick"
+  },
+  {
+   "date": "2027-01-10",
+   "slot": "Tithe/Offering",
+   "name": "Geoff"
+  },
+  {
+   "date": "2027-01-10",
+   "slot": "Communion",
+   "name": "Emily"
+  },
+  {
+   "date": "2027-01-10",
+   "slot": "Chair",
+   "name": "Geoff"
+  },
+  {
+   "date": "2027-01-10",
+   "slot": "Counters",
+   "name": "Mark"
+  },
+  {
+   "date": "2027-01-10",
+   "slot": "Counters",
+   "name": "Brad"
+  },
+  {
+   "date": "2027-01-17",
+   "slot": "Preach",
+   "name": "Emily"
+  },
+  {
+   "date": "2027-01-17",
+   "slot": "Tithe/Offering",
+   "name": "Kate"
+  },
+  {
+   "date": "2027-01-17",
+   "slot": "Communion",
+   "name": "Simon"
+  },
+  {
+   "date": "2027-01-17",
+   "slot": "Chair",
+   "name": "Kate"
+  },
+  {
+   "date": "2027-01-17",
+   "slot": "Counters",
+   "name": "Geoff"
+  },
+  {
+   "date": "2027-01-17",
+   "slot": "Counters",
+   "name": "Kristina"
+  },
+  {
+   "date": "2027-01-24",
+   "slot": "Preach",
+   "name": "Kristina"
+  },
+  {
+   "date": "2027-01-24",
+   "slot": "Tithe/Offering",
+   "name": "Nick"
+  },
+  {
+   "date": "2027-01-24",
+   "slot": "Communion",
+   "name": "Chidi"
+  },
+  {
+   "date": "2027-01-24",
+   "slot": "Chair",
+   "name": "Nick"
+  },
+  {
+   "date": "2027-01-24",
+   "slot": "Counters",
+   "name": "Mark M"
+  },
+  {
+   "date": "2027-01-24",
+   "slot": "Counters",
+   "name": "Kristina"
+  },
+  {
+   "date": "2027-01-31",
+   "slot": "Preach",
+   "name": "Nick"
+  },
+  {
+   "date": "2027-01-31",
+   "slot": "Tithe/Offering",
+   "name": "Jackie"
+  },
+  {
+   "date": "2027-01-31",
+   "slot": "Communion",
+   "name": "Adam"
+  },
+  {
+   "date": "2027-01-31",
+   "slot": "Chair",
+   "name": "Jackie"
+  },
+  {
+   "date": "2027-01-31",
+   "slot": "Counters",
+   "name": "Rebecca"
+  },
+  {
+   "date": "2027-01-31",
+   "slot": "Counters",
+   "name": "Karen M"
+  }
+ ]
+}

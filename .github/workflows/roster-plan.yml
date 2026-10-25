@@ -1,0 +1,30 @@
+name: Plan Nov-Jan roster (read-only)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-7fu31z]
+    paths:
+      - "tools/roster_plan.py"
+      - "tools/roster_nov_jan.json"
+      - ".github/workflows/roster-plan.yml"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    env:
+      WORSHIPTOOLS_EMAIL: ${{ secrets.WORSHIPTOOLS_EMAIL }}
+      WORSHIPTOOLS_PASSWORD: ${{ secrets.WORSHIPTOOLS_PASSWORD }}
+      WORSHIPTOOLS_ACCOUNT_ID: ${{ secrets.WORSHIPTOOLS_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python tools/roster_plan.py plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roster-plan
+          path: plan.json
+          retention-days: 1
