@@ -1,0 +1,329 @@
+{
+ "source": "Tech Team block for Sun 8-29 Nov 2026 (Adam's screenshot), repeated every 4 weeks",
+ "adds": [
+  {
+   "date": "2026-12-06",
+   "service_id": "2e8d7750-0aa1-4f50-8dfb-700d79427ba9",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "97fd53d9-506d-4185-9aef-5657cc246a3e",
+   "person": "Daniel Agu",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2026-12-06",
+   "service_id": "2e8d7750-0aa1-4f50-8dfb-700d79427ba9",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "6ee47342-dbf2-4d2e-81b1-a9439ad20d5f",
+   "person": "Stephen Agu",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2026-12-06",
+   "service_id": "2e8d7750-0aa1-4f50-8dfb-700d79427ba9",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "b5935800-d0c2-4dcd-a8e8-058f6efcc5a6",
+   "person": "Tomy Kosac",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2026-12-13",
+   "service_id": "f4528cf8-3c3d-462d-88a2-075c779f92a8",
+   "role": "Producer",
+   "role_id": "cbb79b68-2e6f-46e4-9d32-917a71d8236e",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "2026-11-15"
+  },
+  {
+   "date": "2026-12-13",
+   "service_id": "f4528cf8-3c3d-462d-88a2-075c779f92a8",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "2e6e0317-b4f9-4b2d-910d-df8d26f734b4",
+   "person": "justice Behr",
+   "copied_from": "2026-11-15"
+  },
+  {
+   "date": "2026-12-13",
+   "service_id": "f4528cf8-3c3d-462d-88a2-075c779f92a8",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "2026-11-15"
+  },
+  {
+   "date": "2026-12-13",
+   "service_id": "f4528cf8-3c3d-462d-88a2-075c779f92a8",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "a70bcba7-68ab-4bfd-bdf2-a2d32a1fc4f5",
+   "person": "Richard Ernst",
+   "copied_from": "2026-11-15"
+  },
+  {
+   "date": "2026-12-20",
+   "service_id": "435c0d3b-0087-4e4e-8609-a167d8dd9345",
+   "role": "Producer",
+   "role_id": "cbb79b68-2e6f-46e4-9d32-917a71d8236e",
+   "user": "2d05873b-e0e5-4461-9a76-50fd14078abd",
+   "person": "Chris Rushton",
+   "copied_from": "2026-11-22"
+  },
+  {
+   "date": "2026-12-20",
+   "service_id": "435c0d3b-0087-4e4e-8609-a167d8dd9345",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "97fd53d9-506d-4185-9aef-5657cc246a3e",
+   "person": "Daniel Agu",
+   "copied_from": "2026-11-22"
+  },
+  {
+   "date": "2026-12-20",
+   "service_id": "435c0d3b-0087-4e4e-8609-a167d8dd9345",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "6ee47342-dbf2-4d2e-81b1-a9439ad20d5f",
+   "person": "Stephen Agu",
+   "copied_from": "2026-11-22"
+  },
+  {
+   "date": "2026-12-20",
+   "service_id": "435c0d3b-0087-4e4e-8609-a167d8dd9345",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "2d05873b-e0e5-4461-9a76-50fd14078abd",
+   "person": "Chris Rushton",
+   "copied_from": "2026-11-22"
+  },
+  {
+   "date": "2026-12-27",
+   "service_id": "fe789071-820c-41db-bb39-a61ee0f8de84",
+   "role": "Producer",
+   "role_id": "cbb79b68-2e6f-46e4-9d32-917a71d8236e",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "2026-11-29"
+  },
+  {
+   "date": "2026-12-27",
+   "service_id": "fe789071-820c-41db-bb39-a61ee0f8de84",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "2e6e0317-b4f9-4b2d-910d-df8d26f734b4",
+   "person": "justice Behr",
+   "copied_from": "2026-11-29"
+  },
+  {
+   "date": "2026-12-27",
+   "service_id": "fe789071-820c-41db-bb39-a61ee0f8de84",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "d389431c-3d06-4730-874b-1a4d550ad1f4",
+   "person": "Kyle Abalona",
+   "copied_from": "2026-11-29"
+  },
+  {
+   "date": "2026-12-27",
+   "service_id": "fe789071-820c-41db-bb39-a61ee0f8de84",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "2026-11-29"
+  },
+  {
+   "date": "2027-01-03",
+   "service_id": "31cc9b0d-0300-4fcf-a927-77a4f7758804",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "97fd53d9-506d-4185-9aef-5657cc246a3e",
+   "person": "Daniel Agu",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2027-01-03",
+   "service_id": "31cc9b0d-0300-4fcf-a927-77a4f7758804",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "6ee47342-dbf2-4d2e-81b1-a9439ad20d5f",
+   "person": "Stephen Agu",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2027-01-03",
+   "service_id": "31cc9b0d-0300-4fcf-a927-77a4f7758804",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "b5935800-d0c2-4dcd-a8e8-058f6efcc5a6",
+   "person": "Tomy Kosac",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2027-01-10",
+   "service_id": "78489e5e-09ec-461f-a247-4d377647b49c",
+   "role": "Producer",
+   "role_id": "cbb79b68-2e6f-46e4-9d32-917a71d8236e",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "2026-11-15"
+  },
+  {
+   "date": "2027-01-10",
+   "service_id": "78489e5e-09ec-461f-a247-4d377647b49c",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "2e6e0317-b4f9-4b2d-910d-df8d26f734b4",
+   "person": "justice Behr",
+   "copied_from": "2026-11-15"
+  },
+  {
+   "date": "2027-01-10",
+   "service_id": "78489e5e-09ec-461f-a247-4d377647b49c",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "2026-11-15"
+  },
+  {
+   "date": "2027-01-10",
+   "service_id": "78489e5e-09ec-461f-a247-4d377647b49c",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "a70bcba7-68ab-4bfd-bdf2-a2d32a1fc4f5",
+   "person": "Richard Ernst",
+   "copied_from": "2026-11-15"
+  },
+  {
+   "date": "2027-01-17",
+   "service_id": "cbeefd04-d1a8-47b3-afa0-3c3761659357",
+   "role": "Producer",
+   "role_id": "cbb79b68-2e6f-46e4-9d32-917a71d8236e",
+   "user": "2d05873b-e0e5-4461-9a76-50fd14078abd",
+   "person": "Chris Rushton",
+   "copied_from": "2026-11-22"
+  },
+  {
+   "date": "2027-01-17",
+   "service_id": "cbeefd04-d1a8-47b3-afa0-3c3761659357",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "97fd53d9-506d-4185-9aef-5657cc246a3e",
+   "person": "Daniel Agu",
+   "copied_from": "2026-11-22"
+  },
+  {
+   "date": "2027-01-17",
+   "service_id": "cbeefd04-d1a8-47b3-afa0-3c3761659357",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "6ee47342-dbf2-4d2e-81b1-a9439ad20d5f",
+   "person": "Stephen Agu",
+   "copied_from": "2026-11-22"
+  },
+  {
+   "date": "2027-01-17",
+   "service_id": "cbeefd04-d1a8-47b3-afa0-3c3761659357",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "2d05873b-e0e5-4461-9a76-50fd14078abd",
+   "person": "Chris Rushton",
+   "copied_from": "2026-11-22"
+  },
+  {
+   "date": "2027-01-24",
+   "service_id": "87948451-8d54-4035-95d8-c593b019beba",
+   "role": "Producer",
+   "role_id": "cbb79b68-2e6f-46e4-9d32-917a71d8236e",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "2026-11-29"
+  },
+  {
+   "date": "2027-01-24",
+   "service_id": "87948451-8d54-4035-95d8-c593b019beba",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "2e6e0317-b4f9-4b2d-910d-df8d26f734b4",
+   "person": "justice Behr",
+   "copied_from": "2026-11-29"
+  },
+  {
+   "date": "2027-01-24",
+   "service_id": "87948451-8d54-4035-95d8-c593b019beba",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "d389431c-3d06-4730-874b-1a4d550ad1f4",
+   "person": "Kyle Abalona",
+   "copied_from": "2026-11-29"
+  },
+  {
+   "date": "2027-01-24",
+   "service_id": "87948451-8d54-4035-95d8-c593b019beba",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "2026-11-29"
+  },
+  {
+   "date": "2027-01-31",
+   "service_id": "33aa0f8e-8e9b-4810-9c32-e90c266c313a",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "97fd53d9-506d-4185-9aef-5657cc246a3e",
+   "person": "Daniel Agu",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2027-01-31",
+   "service_id": "33aa0f8e-8e9b-4810-9c32-e90c266c313a",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "6ee47342-dbf2-4d2e-81b1-a9439ad20d5f",
+   "person": "Stephen Agu",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2027-01-31",
+   "service_id": "33aa0f8e-8e9b-4810-9c32-e90c266c313a",
+   "role": "Media",
+   "role_id": "63354086-2a9d-451f-ab86-75d0f67f68ae",
+   "user": "b5935800-d0c2-4dcd-a8e8-058f6efcc5a6",
+   "person": "Tomy Kosac",
+   "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2026-11-01",
+   "service_id": "80719b6e-9ba0-4db1-b6d3-c5713701e740",
+   "role": "Producer",
+   "role_id": "cbb79b68-2e6f-46e4-9d32-917a71d8236e",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "Adam's request 2026-10-26"
+  },
+  {
+   "date": "2026-11-01",
+   "service_id": "80719b6e-9ba0-4db1-b6d3-c5713701e740",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "2e6e0317-b4f9-4b2d-910d-df8d26f734b4",
+   "person": "justice Behr",
+   "copied_from": "Adam's request 2026-10-26"
+  },
+  {
+   "date": "2026-11-01",
+   "service_id": "80719b6e-9ba0-4db1-b6d3-c5713701e740",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "Adam's request 2026-10-26"
+  }
+ ]
+}
