@@ -1,0 +1,40 @@
+name: Tech Team rotation (plan, or add without invites)
+
+# Plan runs when the script changes. Apply runs when
+# tools/tech_team_apply_limit.txt changes (0 = dry run). Nothing here sends invites.
+on:
+  push:
+    branches: [claude/project-thread-88svuy]
+    paths:
+      - "tools/tech_team.py"
+      - "tools/tech_team_assign.json"
+      - "tools/tech_team_apply_limit.txt"
+      - ".github/workflows/tech-team.yml"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    concurrency: tech-team
+    env:
+      WORSHIPTOOLS_EMAIL: ${{ secrets.WORSHIPTOOLS_EMAIL }}
+      WORSHIPTOOLS_PASSWORD: ${{ secrets.WORSHIPTOOLS_PASSWORD }}
+      WORSHIPTOOLS_ACCOUNT_ID: ${{ secrets.WORSHIPTOOLS_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Plan (read-only)
+        run: python tools/tech_team.py plan
+      - name: Apply (no invites)
+        if: hashFiles('tools/tech_team_assign.json') != ''
+        run: APPLY_LIMIT="$(cat tools/tech_team_apply_limit.txt)" python tools/tech_team.py apply
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tech-team
+          path: |
+            plan.json
+            result.json
+          retention-days: 1
