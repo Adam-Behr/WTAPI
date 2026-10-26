@@ -1,0 +1,31 @@
+name: Add Nov-Jan roster to WorshipTools (no invites)
+
+# Runs when tools/roster_apply_limit.txt changes on this branch. The file holds
+# how many people to add; 0 is a dry run.
+on:
+  push:
+    branches: [claude/project-thread-7fu31z]
+    paths:
+      - "tools/roster_apply_limit.txt"
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    concurrency: roster-apply
+    env:
+      WORSHIPTOOLS_EMAIL: ${{ secrets.WORSHIPTOOLS_EMAIL }}
+      WORSHIPTOOLS_PASSWORD: ${{ secrets.WORSHIPTOOLS_PASSWORD }}
+      WORSHIPTOOLS_ACCOUNT_ID: ${{ secrets.WORSHIPTOOLS_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: APPLY_LIMIT="$(cat tools/roster_apply_limit.txt)" python tools/roster_plan.py apply
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: roster-result
+          path: result.json
+          retention-days: 1
