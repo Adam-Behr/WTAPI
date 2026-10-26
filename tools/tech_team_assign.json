@@ -297,6 +297,33 @@
    "user": "b5935800-d0c2-4dcd-a8e8-058f6efcc5a6",
    "person": "Tomy Kosac",
    "copied_from": "2026-11-08"
+  },
+  {
+   "date": "2026-11-01",
+   "service_id": "80719b6e-9ba0-4db1-b6d3-c5713701e740",
+   "role": "Producer",
+   "role_id": "cbb79b68-2e6f-46e4-9d32-917a71d8236e",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "Adam's request 2026-10-26"
+  },
+  {
+   "date": "2026-11-01",
+   "service_id": "80719b6e-9ba0-4db1-b6d3-c5713701e740",
+   "role": "Cameras",
+   "role_id": "412d2989-bd3a-4988-8d09-3f7fd4367843",
+   "user": "2e6e0317-b4f9-4b2d-910d-df8d26f734b4",
+   "person": "justice Behr",
+   "copied_from": "Adam's request 2026-10-26"
+  },
+  {
+   "date": "2026-11-01",
+   "service_id": "80719b6e-9ba0-4db1-b6d3-c5713701e740",
+   "role": "Sound",
+   "role_id": "bfd25f3f-ef53-4a7b-813a-fdede2b1f0b8",
+   "user": "21fac99d-f557-4574-92ab-8013039d4c8d",
+   "person": "Adam Behr",
+   "copied_from": "Adam's request 2026-10-26"
   }
  ]
 }
